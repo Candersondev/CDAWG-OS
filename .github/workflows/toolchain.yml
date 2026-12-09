@@ -10,7 +10,7 @@ permissions:
 jobs:
   binutils:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     defaults:
       run:
         shell: bash
@@ -19,7 +19,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bison flex texinfo curl xz-utils zlib1g-dev libgmp-dev libmpfr-dev libmpc-dev rsync bc
+          sudo apt-get install -y build-essential bison flex texinfo curl xz-utils zlib1g-dev libgmp-dev libmpfr-dev libmpc-dev rsync bc gawk python3
       - name: Build and verify cross-binutils
         run: |
           set -o pipefail
@@ -39,6 +39,12 @@ jobs:
           bash -n toolchain/install-linux-headers.sh
           bash toolchain/install-linux-headers.sh 2>&1 | tee output/linux-headers.log
           grep -qx CDAWG_LINUX_HEADERS_OK output/linux-headers.log
+      - name: Build and verify glibc
+        run: |
+          set -o pipefail
+          bash -n toolchain/build-glibc.sh
+          bash toolchain/build-glibc.sh 2>&1 | tee output/glibc.log
+          grep -qx CDAWG_GLIBC_OK output/glibc.log
       - name: Upload diagnostic logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -48,3 +54,4 @@ jobs:
             output/toolchain.log
             output/gcc-bootstrap.log
             output/linux-headers.log
+            output/glibc.log
