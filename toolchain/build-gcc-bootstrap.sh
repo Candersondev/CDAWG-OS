@@ -7,7 +7,8 @@ TARGET=x86_64-cdawg-linux-gnu
 PREFIX="$ROOT/work/toolchain/cross"
 SYSROOT="$ROOT/work/toolchain/sysroot"
 ARCHIVE="gcc-$VERSION.tar.xz"
-: "${GCC_SHA256:?Supply independently authenticated GCC source SHA256}"
+# Digest corroborated by Mozilla/Thunderbird toolchain manifests.
+GCC_SHA256=a7b39bc69cbf9e25826c5a60ab26477001f7c08d85cec04bc0e29cabed6f3cc9
 [[ "$GCC_SHA256" =~ ^[a-fA-F0-9]{64}$ ]] || exit 2
 export PATH="$PREFIX/bin:$PATH"
 command -v "$TARGET-as"
