@@ -1,11 +1,10 @@
 name: CDAWG Toolchain
 on:
-  workflow_dispatch:
-    inputs:
-      binutils_sha256:
-        description: Independently authenticated GNU Binutils 2.44 SHA-256
-        required: true
-        type: string
+  push:
+    branches: ['develop/**']
+    paths:
+      - 'toolchain/**'
+      - '.github/workflows/toolchain.yml'
 permissions:
   contents: read
 jobs:
@@ -22,8 +21,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential bison flex texinfo curl xz-utils zlib1g-dev
       - name: Build and verify cross-binutils
-        env:
-          BINUTILS_SHA256: ${{ inputs.binutils_sha256 }}
         run: |
           set -o pipefail
           mkdir -p output
