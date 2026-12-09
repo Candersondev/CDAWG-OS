@@ -1,0 +1,34 @@
+name: CDAWG OS Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bc bison flex libssl-dev libelf-dev curl xz-utils bzip2 cpio gzip grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 perl
+      - name: Build ISO
+        run: |
+          mkdir -p output
+          bash -n build.sh scripts/smoke-test.sh
+          bash build.sh 2>&1 | tee output/build.log
+      - name: Verify BIOS boot
+        run: bash scripts/smoke-test.sh
+      - name: Upload logs and ISO
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CDAWG-OS-Genesis
+          path: |
+            output/*.iso
+            output/*.log
+          if-no-files-found: warn
