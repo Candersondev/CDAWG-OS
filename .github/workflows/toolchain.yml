@@ -1,0 +1,38 @@
+name: CDAWG Toolchain
+on:
+  workflow_dispatch:
+    inputs:
+      binutils_sha256:
+        description: Independently authenticated GNU Binutils 2.44 SHA-256
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  binutils:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bison flex texinfo curl xz-utils zlib1g-dev
+      - name: Build and verify cross-binutils
+        env:
+          BINUTILS_SHA256: ${{ inputs.binutils_sha256 }}
+        run: |
+          set -o pipefail
+          mkdir -p output
+          bash -n toolchain/build-binutils.sh
+          bash toolchain/build-binutils.sh 2>&1 | tee output/toolchain.log
+          grep -qx CDAWG_BINUTILS_OK output/toolchain.log
+      - name: Upload diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CDAWG-toolchain-logs
+          path: output/toolchain.log
