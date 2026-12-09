@@ -6,6 +6,7 @@ ROOT=$PWD
 JOBS=${JOBS:-$(nproc)}
 for cmd in gcc make curl xz bzip2 cpio gzip grub-mkrescue xorriso bison flex bc perl; do command -v "$cmd" >/dev/null || { echo "Missing dependency: $cmd"; exit 1; }; done
 mkdir -p sources work output
+rm -f output/CDAWG-OS-0.0.1-x86_64.iso
 fetch() { local url=$1 file=$2; if [[ ! -f sources/$file ]]; then curl --fail --location --retry 3 "$url" -o "sources/$file.part"; mv "sources/$file.part" "sources/$file"; fi; }
 fetch "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-$LINUX_VERSION.tar.xz" "linux-$LINUX_VERSION.tar.xz"
 fetch "https://busybox.net/downloads/busybox-$BUSYBOX_VERSION.tar.bz2" "busybox-$BUSYBOX_VERSION.tar.bz2"
@@ -23,6 +24,10 @@ make -C "$K" ARCH=x86_64 olddefconfig
 make -C "$K" ARCH=x86_64 -j"$JOBS" bzImage
 make -C "$B" defconfig
 sed -i 's/^# CONFIG_STATIC is not set$/CONFIG_STATIC=y/' "$B/.config"
+# Legacy CBQ traffic control is incompatible with modern host UAPI headers.
+# Use iproute2 for traffic control in the permanent userspace.
+sed -i -E 's/^CONFIG_TC=y$/# CONFIG_TC is not set/' "$B/.config"
+grep -qx '# CONFIG_TC is not set' "$B/.config"
 make -C "$B" -j"$JOBS"
 make -C "$B" CONFIG_PREFIX="$R" install
 mkdir -p "$R"/{dev,proc,sys,etc,run,tmp,root,mnt}
