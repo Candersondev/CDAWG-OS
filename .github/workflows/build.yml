@@ -1,7 +1,7 @@
 name: CDAWG OS Build
 on:
   push:
-    branches: [main]
+    branches: [main, 'develop/**']
     paths-ignore:
       - 'docs/**'
       - 'README.md'
@@ -21,7 +21,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bc bison flex libssl-dev libelf-dev curl xz-utils bzip2 cpio gzip grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 perl
+          sudo apt-get install -y build-essential bc bison flex libssl-dev libelf-dev curl xz-utils bzip2 cpio gzip grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 perl ovmf
       - name: Build ISO
         run: |
           mkdir -p output
@@ -32,7 +32,9 @@ jobs:
           bash build.sh 2>&1 | tee output/build.log
           test -s output/CDAWG-OS-0.0.1-x86_64.iso
       - name: Verify BIOS boot
-        run: bash scripts/smoke-test.sh
+        run: bash scripts/smoke-test.sh bios
+      - name: Verify UEFI boot
+        run: bash scripts/smoke-test.sh uefi
       - name: Upload logs and ISO
         if: always()
         uses: actions/upload-artifact@v4
