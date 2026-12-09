@@ -2,10 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$PWD
-source config/versions.conf
+LINUX_VERSION=6.12.116
 ARCHIVE="linux-$LINUX_VERSION.tar.xz"
 SYSROOT="$ROOT/work/toolchain/sysroot"
-: "${LINUX_SHA256:?Set independently authenticated Linux archive SHA256}"
+LINUX_SHA256=cb3ed3dfdd47e6ade49dc933db334fd86e24cadee920da612c262b0e9b6a511b
 mkdir -p sources work/toolchain "$SYSROOT/usr"
 if [[ ! -f sources/$ARCHIVE ]]; then
     curl --fail --location --retry 3 "https://cdn.kernel.org/pub/linux/kernel/v6.x/$ARCHIVE" -o "sources/$ARCHIVE.part"
