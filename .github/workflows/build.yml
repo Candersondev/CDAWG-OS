@@ -2,6 +2,9 @@ name: CDAWG OS Build
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
   pull_request:
   workflow_dispatch:
 permissions:
@@ -10,6 +13,9 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
@@ -19,8 +25,12 @@ jobs:
       - name: Build ISO
         run: |
           mkdir -p output
-          bash -n build.sh scripts/smoke-test.sh
+          set -o pipefail
+          bash -n build.sh
+          bash -n scripts/smoke-test.sh
+          sh -n scripts/init
           bash build.sh 2>&1 | tee output/build.log
+          test -s output/CDAWG-OS-0.0.1-x86_64.iso
       - name: Verify BIOS boot
         run: bash scripts/smoke-test.sh
       - name: Upload logs and ISO
