@@ -7,15 +7,14 @@ TARGET=x86_64-cdawg-linux-gnu
 PREFIX="$ROOT/work/toolchain/cross"
 SYSROOT="$ROOT/work/toolchain/sysroot"
 ARCHIVE="binutils-$VERSION.tar.xz"
-# Require a digest independently authenticated against upstream before building.
-: "${BINUTILS_SHA256:?Set independently verified GNU binutils 2.44 SHA256}"
-[[ "$BINUTILS_SHA256" =~ ^[a-fA-F0-9]{64}$ ]] || exit 2
+# SHA-512 published in Buildroot's binutils.hash, sourced from GNU release checksums.
+BINUTILS_SHA512=b85d3bbc0e334cf67a96219d3c7c65fbf3e832b2c98a7417bf131f3645a0307057ec81cd2b29ff2563cec53e3d42f73e2c60cc5708e80d4a730efdcc6ae14ad7
 mkdir -p sources "$PREFIX" "$SYSROOT" work/toolchain/build-binutils
 if [[ ! -f sources/$ARCHIVE ]]; then
     curl --fail --location --retry 3 "https://ftp.gnu.org/gnu/binutils/$ARCHIVE" -o "sources/$ARCHIVE.part"
     mv "sources/$ARCHIVE.part" "sources/$ARCHIVE"
 fi
-printf '%s  %s\n' "$BINUTILS_SHA256" "sources/$ARCHIVE" | sha256sum --check -
+printf '%s  %s\n' "$BINUTILS_SHA512" "sources/$ARCHIVE" | sha512sum --check -
 rm -rf "work/toolchain/binutils-$VERSION" work/toolchain/build-binutils
 tar -xf "sources/$ARCHIVE" -C work/toolchain
 mkdir -p work/toolchain/build-binutils
