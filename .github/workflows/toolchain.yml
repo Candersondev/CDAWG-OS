@@ -10,7 +10,7 @@ permissions:
 jobs:
   binutils:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     defaults:
       run:
         shell: bash
@@ -19,7 +19,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bison flex texinfo curl xz-utils zlib1g-dev
+          sudo apt-get install -y build-essential bison flex texinfo curl xz-utils zlib1g-dev libgmp-dev libmpfr-dev libmpc-dev
       - name: Build and verify cross-binutils
         run: |
           set -o pipefail
@@ -27,9 +27,17 @@ jobs:
           bash -n toolchain/build-binutils.sh
           bash toolchain/build-binutils.sh 2>&1 | tee output/toolchain.log
           grep -qx CDAWG_BINUTILS_OK output/toolchain.log
+      - name: Build and verify bootstrap GCC
+        run: |
+          set -o pipefail
+          bash -n toolchain/build-gcc-bootstrap.sh
+          bash toolchain/build-gcc-bootstrap.sh 2>&1 | tee output/gcc-bootstrap.log
+          grep -qx CDAWG_GCC_BOOTSTRAP_OK output/gcc-bootstrap.log
       - name: Upload diagnostic logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: CDAWG-toolchain-logs
-          path: output/toolchain.log
+          path: |
+            output/toolchain.log
+            output/gcc-bootstrap.log
