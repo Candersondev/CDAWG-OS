@@ -26,9 +26,10 @@ tar -xf "sources/$ARCHIVE" -C work/toolchain
 mkdir -p work/toolchain/build-glibc
 cd work/toolchain/build-glibc
 BUILD=$(../glibc-$VERSION/scripts/config.guess)
-CC="$TARGET-gcc" AR="$TARGET-ar" RANLIB="$TARGET-ranlib" \
+# Bootstrap compiler has no target C++ runtime; prevent host C++ detection.
+CC="$TARGET-gcc" CXX=no AR="$TARGET-ar" RANLIB="$TARGET-ranlib" \
     ../glibc-$VERSION/configure --prefix=/usr --host="$TARGET" --build="$BUILD" \
-    --with-headers="$SYSROOT/usr/include" --disable-werror --enable-kernel=6.1 libc_cv_slibdir=/usr/lib
+    --with-headers="$SYSROOT/usr/include" --disable-werror --disable-tests --enable-kernel=6.1 libc_cv_slibdir=/usr/lib
 make -j"${JOBS:-$(nproc)}"
 make install DESTDIR="$SYSROOT"
 test -s "$SYSROOT/usr/include/stdio.h"
