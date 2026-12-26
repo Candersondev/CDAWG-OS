@@ -4,13 +4,16 @@ on:
     branches: ['develop/**']
     paths:
       - 'toolchain/**'
+      - 'scripts/**'
+      - 'config/**'
+      - 'build.sh'
       - '.github/workflows/toolchain.yml'
 permissions:
   contents: read
 jobs:
   binutils:
     runs-on: ubuntu-24.04
-    timeout-minutes: 300
+    timeout-minutes: 360
     defaults:
       run:
         shell: bash
@@ -19,7 +22,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bison flex texinfo curl xz-utils zlib1g-dev libgmp-dev libmpfr-dev libmpc-dev rsync bc gawk python3
+          sudo apt-get install -y build-essential bison flex texinfo curl xz-utils zlib1g-dev libgmp-dev libmpfr-dev libmpc-dev rsync bc gawk python3 libssl-dev libelf-dev bzip2 cpio gzip grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 perl ovmf
       - name: Build and verify cross-binutils
         run: |
           set -o pipefail
@@ -51,6 +54,26 @@ jobs:
           bash -n toolchain/build-gcc-final.sh
           bash toolchain/build-gcc-final.sh 2>&1 | tee output/gcc-final.log
           grep -qx CDAWG_GCC_FINAL_OK output/gcc-final.log
+      - name: Build GNU userspace
+        run: |
+          set -o pipefail
+          bash toolchain/build-userspace.sh 2>&1 | tee output/userspace.log
+          grep -qx CDAWG_USERSPACE_OK output/userspace.log
+      - name: Assemble Foundation ISO
+        run: |
+          set -o pipefail
+          bash toolchain/build-foundation-iso.sh 2>&1 | tee output/foundation.log
+      - name: Verify Foundation BIOS boot
+        run: bash scripts/smoke-test.sh bios output/CDAWG-OS-0.0.2-x86_64.iso CDAWG_FOUNDATION_BOOT_OK
+      - name: Verify Foundation UEFI boot
+        run: bash scripts/smoke-test.sh uefi output/CDAWG-OS-0.0.2-x86_64.iso CDAWG_FOUNDATION_BOOT_OK
+      - name: Upload Foundation ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: CDAWG-OS-0.0.2-Foundation
+          path: |
+            output/CDAWG-OS-0.0.2-x86_64.iso
+            output/foundation.sha256
       - name: Upload diagnostic logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -62,3 +85,6 @@ jobs:
             output/linux-headers.log
             output/glibc.log
             output/gcc-final.log
+            output/userspace.log
+            output/foundation.log
+            output/boot-*.log
