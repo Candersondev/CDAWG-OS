@@ -10,7 +10,7 @@ permissions:
 jobs:
   binutils:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 300
     defaults:
       run:
         shell: bash
@@ -45,6 +45,12 @@ jobs:
           bash -n toolchain/build-glibc.sh
           bash toolchain/build-glibc.sh 2>&1 | tee output/glibc.log
           grep -qx CDAWG_GLIBC_OK output/glibc.log
+      - name: Build and verify final GCC
+        run: |
+          set -o pipefail
+          bash -n toolchain/build-gcc-final.sh
+          bash toolchain/build-gcc-final.sh 2>&1 | tee output/gcc-final.log
+          grep -qx CDAWG_GCC_FINAL_OK output/gcc-final.log
       - name: Upload diagnostic logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -55,3 +61,4 @@ jobs:
             output/gcc-bootstrap.log
             output/linux-headers.log
             output/glibc.log
+            output/gcc-final.log
