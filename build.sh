@@ -19,7 +19,7 @@ I=$ROOT/work/iso
 rm -rf "$R" "$I"
 mkdir -p "$R" "$I/boot/grub"
 make -C "$K" ARCH=x86_64 defconfig
-"$K/scripts/config" --file "$K/.config" -e BLK_DEV_INITRD -e RD_GZIP -e DEVTMPFS -e TMPFS -e SERIAL_8250 -e SERIAL_8250_CONSOLE -d SYSTEM_TRUSTED_KEYS -d SYSTEM_REVOCATION_KEYS
+"$K/scripts/config" --file "$K/.config" -e BLK_DEV_INITRD -e RD_GZIP -e DEVTMPFS -e TMPFS -e SERIAL_8250 -e SERIAL_8250_CONSOLE -e EXT4_FS -e BTRFS_FS -e VIRTIO -e VIRTIO_PCI -e VIRTIO_BLK -e VIRTIO_NET -e NET -e INET -e UNIX -e CGROUPS -e NAMESPACES -e TMPFS_POSIX_ACL -e FHANDLE -e DEVTMPFS_MOUNT -d SYSTEM_TRUSTED_KEYS -d SYSTEM_REVOCATION_KEYS
 make -C "$K" ARCH=x86_64 olddefconfig
 make -C "$K" ARCH=x86_64 -j"$JOBS" bzImage
 make -C "$B" defconfig
