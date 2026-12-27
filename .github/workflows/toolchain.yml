@@ -8,21 +8,19 @@ on:
       - 'config/**'
       - 'build.sh'
       - '.github/workflows/toolchain.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  binutils:
+  toolchain:
     runs-on: ubuntu-24.04
-    timeout-minutes: 360
-    defaults:
-      run:
-        shell: bash
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
-      - name: Install build dependencies
+      - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bison flex texinfo curl xz-utils zlib1g-dev libgmp-dev libmpfr-dev libmpc-dev rsync bc gawk python3 libssl-dev libelf-dev bzip2 cpio gzip grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 perl ovmf
+          sudo apt-get install -y build-essential bison flex texinfo curl xz-utils zlib1g-dev libgmp-dev libmpfr-dev libmpc-dev rsync bc gawk python3
       - name: Build and verify cross-binutils
         run: |
           set -o pipefail
@@ -54,37 +52,136 @@ jobs:
           bash -n toolchain/build-gcc-final.sh
           bash toolchain/build-gcc-final.sh 2>&1 | tee output/gcc-final.log
           grep -qx CDAWG_GCC_FINAL_OK output/gcc-final.log
+      - name: Archive verified cross compiler and sysroot
+        run: tar -C work/toolchain -czf output/cross-toolchain.tar.gz cross sysroot
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cross-toolchain
+          path: output/cross-toolchain.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+      - name: Upload diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: toolchain-logs
+          path: output/*.log
+          if-no-files-found: warn
+  userspace:
+    needs: toolchain
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bison flex texinfo curl xz-utils zlib1g-dev libgmp-dev libmpfr-dev libmpc-dev rsync bc gawk python3
+      - uses: actions/download-artifact@v4
+        with:
+          name: cross-toolchain
+          path: output
+      - name: Restore toolchain
+        run: |
+          mkdir -p work/toolchain
+          tar -xzf output/cross-toolchain.tar.gz -C work/toolchain
+          work/toolchain/cross/bin/x86_64-cdawg-linux-gnu-gcc -print-sysroot
       - name: Build GNU userspace
         run: |
           set -o pipefail
           bash toolchain/build-userspace.sh 2>&1 | tee output/userspace.log
           grep -qx CDAWG_USERSPACE_OK output/userspace.log
+      - name: Archive target filesystem
+        run: tar -C work/toolchain -czf output/sysroot.tar.gz sysroot
+      - uses: actions/upload-artifact@v4
+        with:
+          name: target-sysroot
+          path: output/sysroot.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+      - name: Upload diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: userspace-logs
+          path: output/*.log
+          if-no-files-found: warn
+  iso:
+    needs: userspace
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ISO build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bison flex bc perl libssl-dev libelf-dev curl xz-utils bzip2 cpio gzip grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools
+      - uses: actions/download-artifact@v4
+        with:
+          name: target-sysroot
+          path: output
+      - name: Restore target filesystem
+        run: |
+          mkdir -p work/toolchain
+          tar -xzf output/sysroot.tar.gz -C work/toolchain
+          df -h .
       - name: Assemble Foundation ISO
         run: |
           set -o pipefail
           bash toolchain/build-foundation-iso.sh 2>&1 | tee output/foundation.log
-      - name: Verify Foundation BIOS boot
-        run: bash scripts/smoke-test.sh bios output/CDAWG-OS-0.0.2-x86_64.iso CDAWG_FOUNDATION_BOOT_OK
-      - name: Verify Foundation UEFI boot
-        run: bash scripts/smoke-test.sh uefi output/CDAWG-OS-0.0.2-x86_64.iso CDAWG_FOUNDATION_BOOT_OK
-      - name: Upload Foundation ISO
+          sha256sum -c output/foundation.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: foundation-candidate
+          path: |
+            output/CDAWG-OS-0.0.2-x86_64.iso
+            output/foundation.sha256
+          if-no-files-found: error
+      - name: Upload diagnostic logs
+        if: always()
         uses: actions/upload-artifact@v4
+        with:
+          name: iso-logs
+          path: output/*.log
+          if-no-files-found: warn
+  boot:
+    needs: iso
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [bios, uefi]
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 ovmf
+      - uses: actions/download-artifact@v4
+        with:
+          name: foundation-candidate
+          path: output
+      - run: sha256sum -c output/foundation.sha256
+      - run: bash scripts/smoke-test.sh ${{ matrix.firmware }} output/CDAWG-OS-0.0.2-x86_64.iso CDAWG_FOUNDATION_BOOT_OK
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-${{ matrix.firmware }}-logs
+          path: output/boot-*.log
+  publish:
+    needs: boot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: foundation-candidate
+          path: output
+      - run: sha256sum -c output/foundation.sha256
+      - uses: actions/upload-artifact@v4
         with:
           name: CDAWG-OS-0.0.2-Foundation
           path: |
             output/CDAWG-OS-0.0.2-x86_64.iso
             output/foundation.sha256
-      - name: Upload diagnostic logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: CDAWG-toolchain-logs
-          path: |
-            output/toolchain.log
-            output/gcc-bootstrap.log
-            output/linux-headers.log
-            output/glibc.log
-            output/gcc-final.log
-            output/userspace.log
-            output/foundation.log
-            output/boot-*.log
+          if-no-files-found: error
