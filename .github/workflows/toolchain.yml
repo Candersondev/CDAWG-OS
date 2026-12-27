@@ -52,8 +52,21 @@ jobs:
           bash -n toolchain/build-gcc-final.sh
           bash toolchain/build-gcc-final.sh 2>&1 | tee output/gcc-final.log
           grep -qx CDAWG_GCC_FINAL_OK output/gcc-final.log
+      - name: Reclaim temporary build storage
+        run: |
+          df -h .
+          du -sh work/toolchain/* sources || true
+          # Only installed cross and sysroot trees are needed downstream.
+          find work/toolchain -mindepth 1 -maxdepth 1 ! -name cross ! -name sysroot -exec rm -rf -- {} +
+          rm -rf sources
+          df -h .
+          test -x work/toolchain/cross/bin/x86_64-cdawg-linux-gnu-gcc
+          test -f work/toolchain/sysroot/usr/lib/ld-linux-x86-64.so.2
       - name: Archive verified cross compiler and sysroot
-        run: tar -C work/toolchain -czf output/cross-toolchain.tar.gz cross sysroot
+        run: |
+          tar -C work/toolchain -czf output/cross-toolchain.tar.gz cross sysroot
+          ls -lh output/cross-toolchain.tar.gz
+          df -h .
       - uses: actions/upload-artifact@v4
         with:
           name: cross-toolchain
@@ -92,7 +105,12 @@ jobs:
           bash toolchain/build-userspace.sh 2>&1 | tee output/userspace.log
           grep -qx CDAWG_USERSPACE_OK output/userspace.log
       - name: Archive target filesystem
-        run: tar -C work/toolchain -czf output/sysroot.tar.gz sysroot
+        run: |
+          find work/toolchain -mindepth 1 -maxdepth 1 ! -name sysroot -exec rm -rf -- {} +
+          rm -rf sources output/cross-toolchain.tar.gz
+          df -h .
+          tar -C work/toolchain -czf output/sysroot.tar.gz sysroot
+          ls -lh output/sysroot.tar.gz
       - uses: actions/upload-artifact@v4
         with:
           name: target-sysroot
@@ -124,6 +142,7 @@ jobs:
         run: |
           mkdir -p work/toolchain
           tar -xzf output/sysroot.tar.gz -C work/toolchain
+          rm -f output/sysroot.tar.gz
           df -h .
       - name: Assemble Foundation ISO
         run: |
