@@ -1,0 +1,18 @@
+#!/bin/busybox sh
+set -eu
+bb=/bin/busybox
+case "$1" in
+    deconfig) $bb ip addr flush dev "$interface" ;;
+    bound|renew)
+        $bb ifconfig "$interface" "$ip" netmask "$subnet" up
+        $bb ip route del default dev "$interface" 2>/dev/null || true
+        for gateway in ${router:-}; do
+            $bb ip route add default via "$gateway" dev "$interface"
+            break
+        done
+        : > /etc/resolv.conf
+        for server in ${dns:-}; do
+            printf 'nameserver %s\n' "$server" >> /etc/resolv.conf
+        done
+        ;;
+esac
