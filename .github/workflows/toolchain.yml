@@ -21,7 +21,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential bison flex texinfo curl xz-utils zlib1g-dev libgmp-dev libmpfr-dev libmpc-dev rsync bc gawk python3
+      - uses: actions/cache@v4
+        id: compiler-cache
+        with:
+          path: output/cross-toolchain.tar.gz
+          key: cdawg-cross-ubuntu24-x64-${{ hashFiles('toolchain/build-binutils.sh', 'toolchain/build-gcc-bootstrap.sh', 'toolchain/install-linux-headers.sh', 'toolchain/build-glibc.sh', 'toolchain/build-gcc-final.sh') }}
       - name: Build and verify cross-binutils
+        if: steps.compiler-cache.outputs.cache-hit != 'true'
         run: |
           set -o pipefail
           mkdir -p output
@@ -29,30 +35,35 @@ jobs:
           bash toolchain/build-binutils.sh 2>&1 | tee output/toolchain.log
           grep -qx CDAWG_BINUTILS_OK output/toolchain.log
       - name: Build and verify bootstrap GCC
+        if: steps.compiler-cache.outputs.cache-hit != 'true'
         run: |
           set -o pipefail
           bash -n toolchain/build-gcc-bootstrap.sh
           bash toolchain/build-gcc-bootstrap.sh 2>&1 | tee output/gcc-bootstrap.log
           grep -qx CDAWG_GCC_BOOTSTRAP_OK output/gcc-bootstrap.log
       - name: Install and verify Linux UAPI headers
+        if: steps.compiler-cache.outputs.cache-hit != 'true'
         run: |
           set -o pipefail
           bash -n toolchain/install-linux-headers.sh
           bash toolchain/install-linux-headers.sh 2>&1 | tee output/linux-headers.log
           grep -qx CDAWG_LINUX_HEADERS_OK output/linux-headers.log
       - name: Build and verify glibc
+        if: steps.compiler-cache.outputs.cache-hit != 'true'
         run: |
           set -o pipefail
           bash -n toolchain/build-glibc.sh
           bash toolchain/build-glibc.sh 2>&1 | tee output/glibc.log
           grep -qx CDAWG_GLIBC_OK output/glibc.log
       - name: Build and verify final GCC
+        if: steps.compiler-cache.outputs.cache-hit != 'true'
         run: |
           set -o pipefail
           bash -n toolchain/build-gcc-final.sh
           bash toolchain/build-gcc-final.sh 2>&1 | tee output/gcc-final.log
           grep -qx CDAWG_GCC_FINAL_OK output/gcc-final.log
       - name: Reclaim temporary build storage
+        if: steps.compiler-cache.outputs.cache-hit != 'true'
         run: |
           df -h .
           du -sh work/toolchain/* sources || true
@@ -63,6 +74,7 @@ jobs:
           test -x work/toolchain/cross/bin/x86_64-cdawg-linux-gnu-gcc
           test -f work/toolchain/sysroot/usr/lib/ld-linux-x86-64.so.2
       - name: Archive verified cross compiler and sysroot
+        if: steps.compiler-cache.outputs.cache-hit != 'true'
         run: |
           tar -C work/toolchain -czf output/cross-toolchain.tar.gz cross sysroot
           ls -lh output/cross-toolchain.tar.gz
@@ -144,17 +156,21 @@ jobs:
           tar -xzf output/sysroot.tar.gz -C work/toolchain
           rm -f output/sysroot.tar.gz
           df -h .
-      - name: Assemble Foundation ISO
+      - name: Assemble Core ISO
         run: |
           set -o pipefail
-          bash toolchain/build-foundation-iso.sh 2>&1 | tee output/foundation.log
-          sha256sum -c output/foundation.sha256
+          bash toolchain/build-core-iso.sh 2>&1 | tee output/core.log
+          sha256sum -c output/core.sha256
+      - name: Verify persistent storage across boots
+        run: |
+          sudo apt-get install -y qemu-system-x86 e2fsprogs
+          bash scripts/test-persistence.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: foundation-candidate
+          name: core-candidate
           path: |
-            output/CDAWG-OS-0.0.2-x86_64.iso
-            output/foundation.sha256
+            output/CDAWG-OS-0.0.3-x86_64.iso
+            output/core.sha256
           if-no-files-found: error
       - name: Upload diagnostic logs
         if: always()
@@ -178,10 +194,10 @@ jobs:
           sudo apt-get install -y qemu-system-x86 ovmf
       - uses: actions/download-artifact@v4
         with:
-          name: foundation-candidate
+          name: core-candidate
           path: output
-      - run: sha256sum -c output/foundation.sha256
-      - run: bash scripts/smoke-test.sh ${{ matrix.firmware }} output/CDAWG-OS-0.0.2-x86_64.iso CDAWG_FOUNDATION_BOOT_OK
+      - run: sha256sum -c output/core.sha256
+      - run: bash scripts/smoke-test.sh ${{ matrix.firmware }} output/CDAWG-OS-0.0.3-x86_64.iso CDAWG_CORE_BOOT_OK
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -194,13 +210,13 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: foundation-candidate
+          name: core-candidate
           path: output
-      - run: sha256sum -c output/foundation.sha256
+      - run: sha256sum -c output/core.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: CDAWG-OS-0.0.2-Foundation
+          name: CDAWG-OS-0.0.3-Core
           path: |
-            output/CDAWG-OS-0.0.2-x86_64.iso
-            output/foundation.sha256
+            output/CDAWG-OS-0.0.3-x86_64.iso
+            output/core.sha256
           if-no-files-found: error
