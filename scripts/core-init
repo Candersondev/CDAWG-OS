@@ -2,6 +2,7 @@
 set -eu
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME=/root TERM=linux
 bb=/bin/busybox
+trap 'rc=$?; echo "CDAWG_INIT_EXIT status=$rc"; while true; do /bin/busybox sleep 60; done' EXIT
 $bb mount -t devtmpfs devtmpfs /dev
 $bb mount -t proc proc /proc
 $bb mount -t sysfs sysfs /sys
@@ -38,9 +39,12 @@ for arg in $($bb cat /proc/cmdline); do
         cdawg.network=dhcp)
             $bb ip link set eth0 up
             $bb udhcpc -i eth0 -n -q -t 5 -T 3 -s /etc/udhcpc.script
-            $bb ip addr show eth0 | $bb grep -q 'inet '
-            $bb ip route | $bb grep -q '^default '
-            test -s /etc/resolv.conf
+            $bb ip addr show eth0
+            $bb ip route
+            $bb cat /etc/resolv.conf
+            $bb ip addr show eth0 | $bb grep -q 'inet ' || { echo CDAWG_ADDRESS_FAILED; $bb poweroff -f; }
+            $bb ip route | $bb grep -q '^default ' || { echo CDAWG_ROUTE_FAILED; $bb poweroff -f; }
+            $bb grep -q '^nameserver ' /etc/resolv.conf || { echo CDAWG_DNS_CONFIG_FAILED; $bb poweroff -f; }
             echo CDAWG_NETWORK_OK
             $bb poweroff -f
             ;;
