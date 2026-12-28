@@ -30,6 +30,22 @@ for arg in $($bb cat /proc/cmdline); do
             ;;
     esac
 done
+$bb ip link set lo up
+$bb ip addr show lo | $bb grep -q '127.0.0.1'
+echo CDAWG_LOOPBACK_OK
+for arg in $($bb cat /proc/cmdline); do
+    case "$arg" in
+        cdawg.network=dhcp)
+            $bb ip link set eth0 up
+            $bb udhcpc -i eth0 -n -q -t 5 -T 3 -s /etc/udhcpc.script
+            $bb ip addr show eth0 | $bb grep -q 'inet '
+            $bb ip route | $bb grep -q '^default '
+            test -s /etc/resolv.conf
+            echo CDAWG_NETWORK_OK
+            $bb poweroff -f
+            ;;
+    esac
+done
 echo CDAWG_CORE_BOOT_OK
 while true; do
     $bb setsid $bb cttyhack /bin/bash --noprofile --norc -i || true
