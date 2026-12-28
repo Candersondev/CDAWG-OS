@@ -1,0 +1,37 @@
+#!/bin/busybox sh
+set -eu
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME=/root TERM=linux
+bb=/bin/busybox
+$bb mount -t devtmpfs devtmpfs /dev
+$bb mount -t proc proc /proc
+$bb mount -t sysfs sysfs /sys
+$bb mount -t tmpfs tmpfs /run
+$bb hostname cdawg
+$bb mkdir -p /data
+/usr/bin/bash --noprofile --norc -c '[[ $((2+3)) == 5 ]]'
+$bb grep -qw ext4 /proc/filesystems
+$bb grep -qw btrfs /proc/filesystems
+for arg in $($bb cat /proc/cmdline); do
+    case "$arg" in
+        cdawg.test=write|cdawg.test=read)
+            test -b /dev/vda
+            $bb mount -t ext4 -o nodev,nosuid /dev/vda /data
+            if [ "$arg" = cdawg.test=write ]; then
+                printf '%s\n' cdawg-core-persistence > /data/core-test
+                $bb sync
+                $bb umount /data
+                echo CDAWG_PERSISTENCE_WRITE_OK
+            else
+                $bb grep -qx cdawg-core-persistence /data/core-test
+                $bb umount /data
+                echo CDAWG_PERSISTENCE_READ_OK
+            fi
+            $bb poweroff -f
+            ;;
+    esac
+done
+echo CDAWG_CORE_BOOT_OK
+while true; do
+    $bb setsid $bb cttyhack /bin/bash --noprofile --norc -i || true
+    $bb sleep 1
+done
