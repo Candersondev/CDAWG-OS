@@ -23,6 +23,7 @@ ln -sfn ../usr/bin/bash "$R/bin/bash"
 # Preserve BusyBox as a rescue shell and for mounting filesystems.
 install -m 755 scripts/core-init "$R/init"
 chmod 755 "$R/init"
+install -m 755 scripts/udhcpc.script "$R/etc/udhcpc.script"
 printf 'NAME="CDAWG OS"\nVERSION="0.0.3 Core"\nID=cdawg\nVERSION_ID=0.0.3\nPRETTY_NAME="CDAWG OS 0.0.3 Core"\n' > "$R/etc/os-release"
 printf 'root:x:0:0:root:/root:/bin/bash\n' > "$R/etc/passwd"
 printf 'root:x:0:\n' > "$R/etc/group"
