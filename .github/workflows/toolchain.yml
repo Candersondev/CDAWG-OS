@@ -125,6 +125,14 @@ jobs:
           set -o pipefail
           bash toolchain/build-system-utils.sh 2>&1 | tee output/system-utils.log
           grep -qx CDAWG_SYSTEM_UTILS_OK output/system-utils.log
+      - name: Build native system libraries and util-linux
+        run: |
+          sudo sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev pkg-config autoconf automake libtool gettext
+          set -o pipefail
+          bash toolchain/build-system-libraries.sh 2>&1 | tee output/system-libraries.log
+          grep -qx CDAWG_SYSTEM_LIBRARIES_OK output/system-libraries.log
       - name: Archive target filesystem
         run: |
           find work/toolchain -mindepth 1 -maxdepth 1 ! -name sysroot -exec rm -rf -- {} +
