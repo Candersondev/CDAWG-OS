@@ -119,6 +119,12 @@ jobs:
           set -o pipefail
           bash toolchain/build-userspace.sh 2>&1 | tee output/userspace.log
           grep -qx CDAWG_USERSPACE_OK output/userspace.log
+      - name: Build authenticated native system utilities
+        run: |
+          sudo apt-get install -y gnu-keyring gpgv pkg-config
+          set -o pipefail
+          bash toolchain/build-system-utils.sh 2>&1 | tee output/system-utils.log
+          grep -qx CDAWG_SYSTEM_UTILS_OK output/system-utils.log
       - name: Archive target filesystem
         run: |
           find work/toolchain -mindepth 1 -maxdepth 1 ! -name sysroot -exec rm -rf -- {} +
