@@ -33,7 +33,7 @@ make -j"$JOBS" CC="$CC" AR="$AR" RANLIB="$RANLIB" BUILD_CC=gcc PAM_CAP=no GOLANG
 make DESTDIR="$SYSROOT" CC="$CC" BUILD_CC=gcc PAM_CAP=no GOLANG=no lib=lib prefix=/usr install
 fetch_source util-linux
 if [[ ! -f configure ]]; then autoreconf -fiv; fi
-./configure --host="$TARGET" --prefix=/usr --libdir=/usr/lib --bindir=/usr/bin --sbindir=/usr/sbin --disable-nls --without-ncurses --without-pam --without-systemd --without-udev --without-selinux --without-audit --without-python --disable-all-programs --enable-libblkid --enable-libmount --enable-libuuid --enable-libsmartcols --enable-mount --enable-findmnt --enable-lsblk --enable-blkid
+./configure --host="$TARGET" --prefix=/usr --libdir=/usr/lib --bindir=/usr/bin --sbindir=/usr/sbin --disable-nls --without-ncurses --without-pam --without-systemd --without-udev --without-selinux --without-audit --without-python --disable-all-programs --enable-libblkid --enable-libmount --enable-libuuid --enable-libsmartcols --disable-makeinstall-chown --disable-makeinstall-setuid --enable-mount --enable-findmnt --enable-lsblk --enable-blkid
 make -j"$JOBS"
 make DESTDIR="$SYSROOT" install
 LOADER="$SYSROOT/usr/lib/ld-linux-x86-64.so.2"
