@@ -8,8 +8,9 @@ export PATH="$ROOT/work/toolchain/cross/bin:$PATH"
 export PKG_CONFIG_SYSROOT_DIR="$SYSROOT"
 export PKG_CONFIG_LIBDIR="$SYSROOT/usr/lib/pkgconfig:$SYSROOT/usr/share/pkgconfig"
 mkdir -p sources
-# Ubuntu's authenticated gnu-keyring package supplies upstream release keys.
-KEYRING=/usr/share/keyrings/gnu-keyring.gpg
+# Bootstrap the GNU release keyring from the official HTTPS distribution site.
+KEYRING="$ROOT/sources/gnu-keyring.gpg"
+curl --proto '=https' --proto-redir '=https' -fL --retry 3 https://ftp.gnu.org/gnu/gnu-keyring.gpg -o "$KEYRING"
 test -s "$KEYRING"
 build_gnu() {
     local name=$1 version=$2
