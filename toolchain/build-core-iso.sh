@@ -19,10 +19,25 @@ for p in "$S/usr/bin/"*; do
 done
 cp -a "$S/usr/lib/"*.so* "$R/usr/lib/"
 ln -sfn ../usr/lib/ld-linux-x86-64.so.2 "$R/lib64/ld-linux-x86-64.so.2"
-ln -sfn ../usr/bin/bash "$R/bin/bash"
+# Preserve GNU binaries when migrating BusyBox applets.
+for dir in bin sbin lib; do
+    mkdir -p "$R/usr/$dir"
+    if [[ -d "$R/$dir" && ! -L "$R/$dir" ]]; then
+        cp -an "$R/$dir/." "$R/usr/$dir/"
+        rm -rf "$R/$dir"
+    fi
+    ln -sfn "usr/$dir" "$R/$dir"
+done
+# BusyBox applet links may reference the old /bin path, which remains valid.
+test -x "$R/usr/bin/busybox"
+mkdir -p "$R/var/lib/cdawg" "$R/var/log" "$R/var/cache" "$R/home" "$R/boot" "$R/opt" "$R/srv" "$R/etc"
+ln -sfn ../run "$R/var/run"
+ln -sfn ../run/lock "$R/var/lock"
+chmod 700 "$R/root"
 # Preserve BusyBox as a rescue shell and for mounting filesystems.
 install -m 755 scripts/core-init "$R/init"
 chmod 755 "$R/init"
+ln -sfn ../../init "$R/usr/sbin/init"
 install -m 755 scripts/udhcpc.script "$R/etc/udhcpc.script"
 printf 'NAME="CDAWG OS"\nVERSION="0.0.3 Core"\nID=cdawg\nVERSION_ID=0.0.3\nPRETTY_NAME="CDAWG OS 0.0.3 Core"\n' > "$R/etc/os-release"
 printf 'root:x:0:0:root:/root:/bin/bash\n' > "$R/etc/passwd"
