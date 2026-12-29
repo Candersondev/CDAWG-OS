@@ -3,8 +3,10 @@ set -eu
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME=/root TERM=linux
 bb=/bin/busybox
 trap 'rc=$?; echo "CDAWG_INIT_EXIT status=$rc"; while true; do /bin/busybox sleep 60; done' EXIT
-$bb mount -t devtmpfs devtmpfs /dev || $bb grep -q " /dev devtmpfs " /proc/mounts
 $bb mount -t proc proc /proc
+if ! $bb grep -q ' /dev devtmpfs ' /proc/mounts; then
+    $bb mount -t devtmpfs devtmpfs /dev
+fi
 $bb mount -t sysfs sysfs /sys
 $bb mount -t tmpfs tmpfs /run
 $bb hostname cdawg
