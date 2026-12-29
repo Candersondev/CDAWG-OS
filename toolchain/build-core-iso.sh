@@ -18,6 +18,14 @@ for p in "$S/usr/bin/"*; do
     cp -L "$p" "$R/usr/bin/$name"
 done
 cp -a "$S/usr/lib/"*.so* "$R/usr/lib/"
+mkdir -p "$R/usr/sbin"
+if [[ -d "$S/usr/sbin" ]]; then
+    cp -a "$S/usr/sbin/." "$R/usr/sbin/"
+fi
+if [[ -d "$S/usr/libexec" ]]; then
+    mkdir -p "$R/usr/libexec"
+    cp -a "$S/usr/libexec/." "$R/usr/libexec/"
+fi
 ln -sfn ../usr/lib/ld-linux-x86-64.so.2 "$R/lib64/ld-linux-x86-64.so.2"
 # Preserve GNU binaries when migrating BusyBox applets.
 for dir in bin sbin lib; do
