@@ -23,6 +23,8 @@ fetch_source() {
     cd src
 }
 fetch_source expat
+if [[ ! -f configure && -d expat ]]; then cd expat; fi
+if [[ ! -f configure ]]; then autoreconf -fiv; fi
 ./configure --host="$TARGET" --prefix=/usr --without-docbook --without-xmlwf --without-tests --without-examples
 make -j"$JOBS"
 make DESTDIR="$SYSROOT" install
@@ -30,6 +32,7 @@ fetch_source libcap2
 make -j"$JOBS" CC="$CC" AR="$AR" RANLIB="$RANLIB" BUILD_CC=gcc PAM_CAP=no GOLANG=no lib=lib prefix=/usr
 make DESTDIR="$SYSROOT" CC="$CC" BUILD_CC=gcc PAM_CAP=no GOLANG=no lib=lib prefix=/usr install
 fetch_source util-linux
+if [[ ! -f configure ]]; then autoreconf -fiv; fi
 ./configure --host="$TARGET" --prefix=/usr --libdir=/usr/lib --bindir=/usr/bin --sbindir=/usr/sbin --disable-nls --without-ncurses --without-pam --without-systemd --without-udev --without-selinux --without-audit --without-python --disable-all-programs --enable-libblkid --enable-libmount --enable-libuuid --enable-libsmartcols --enable-mount --enable-findmnt --enable-lsblk --enable-blkid
 make -j"$JOBS"
 make DESTDIR="$SYSROOT" install
