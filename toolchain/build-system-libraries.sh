@@ -24,7 +24,7 @@ fetch_source() {
 }
 fetch_source expat
 if [[ ! -f configure && -d expat ]]; then cd expat; fi
-if [[ ! -f configure ]]; then autoreconf -fiv; fi
+if [[ ! -f configure ]]; then bash ./buildconf.sh; fi
 ./configure --host="$TARGET" --prefix=/usr --without-docbook --without-xmlwf --without-tests --without-examples
 make -j"$JOBS"
 make DESTDIR="$SYSROOT" install
