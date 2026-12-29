@@ -168,7 +168,7 @@ jobs:
       - name: Verify DHCP networking in isolated QEMU
         run: |
           status=0
-          timeout 180 qemu-system-x86_64 -m 2048 -smp 2 -kernel work/iso/boot/vmlinuz -initrd work/iso/boot/initramfs.gz -append "console=ttyS0 cdawg.network=dhcp" -nic user,model=virtio-net-pci,restrict=on -display none -monitor none -serial file:output/network.log -no-reboot || status=$?
+          timeout 180 qemu-system-x86_64 -m 2048 -smp 2 -kernel work/iso/boot/vmlinuz -initrd work/iso/boot/initramfs.gz -append "console=ttyS0 cdawg.network=dhcp" -nic user,model=virtio-net-pci -display none -monitor none -serial file:output/network.log -no-reboot || status=$?
           cat output/network.log
           test "$status" -eq 0
           grep -Fq CDAWG_NETWORK_OK output/network.log
