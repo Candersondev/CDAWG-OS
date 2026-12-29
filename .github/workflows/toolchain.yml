@@ -9,6 +9,9 @@ on:
       - 'build.sh'
       - '.github/workflows/toolchain.yml'
   workflow_dispatch:
+concurrency:
+  group: cdawg-core-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -165,7 +168,9 @@ jobs:
         run: |
           sudo apt-get install -y qemu-system-x86 e2fsprogs
           bash scripts/test-persistence.sh
-      - name: Verify DHCP networking in isolated QEMU
+      - name: Verify persistent root filesystem boot
+        run: bash scripts/test-root-disk.sh
+      - name: Verify DHCP networking in QEMU
         run: |
           status=0
           timeout 180 qemu-system-x86_64 -m 2048 -smp 2 -kernel work/iso/boot/vmlinuz -initrd work/iso/boot/initramfs.gz -append "console=ttyS0 cdawg.network=dhcp" -nic user,model=virtio-net-pci -display none -monitor none -serial file:output/network.log -no-reboot || status=$?
