@@ -3,12 +3,34 @@ set -eu
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME=/root TERM=linux
 bb=/bin/busybox
 trap 'rc=$?; echo "CDAWG_INIT_EXIT status=$rc"; while true; do /bin/busybox sleep 60; done' EXIT
-$bb mount -t devtmpfs devtmpfs /dev
+$bb mount -t devtmpfs devtmpfs /dev || $bb grep -q " /dev devtmpfs " /proc/mounts
 $bb mount -t proc proc /proc
 $bb mount -t sysfs sysfs /sys
 $bb mount -t tmpfs tmpfs /run
 $bb hostname cdawg
 $bb mkdir -p /data
+test -L /bin
+test -L /sbin
+test -L /lib
+test -x /usr/bin/busybox
+echo CDAWG_USR_LAYOUT_OK
+for arg in $($bb cat /proc/cmdline); do
+    case "$arg" in
+        cdawg.root=write|cdawg.root=read)
+            $bb grep -q ' / ext4 ' /proc/mounts
+            if [ "$arg" = cdawg.root=write ]; then
+                printf '%s\n' cdawg-root-persistence > /var/lib/cdawg/root-test
+                echo CDAWG_ROOT_WRITE_OK
+            else
+                $bb grep -qx cdawg-root-persistence /var/lib/cdawg/root-test
+                echo CDAWG_ROOT_READ_OK
+            fi
+            $bb sync
+            $bb mount -o remount,ro /
+            $bb poweroff -f
+            ;;
+    esac
+done
 /usr/bin/bash --noprofile --norc -c '[[ $((2+3)) == 5 ]]'
 $bb grep -qw ext4 /proc/filesystems
 $bb grep -qw btrfs /proc/filesystems
