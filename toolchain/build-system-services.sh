@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+ROOT=$PWD
+TARGET=x86_64-cdawg-linux-gnu
+SYSROOT="$ROOT/work/toolchain/sysroot"
+export PATH="$ROOT/work/toolchain/cross/bin:$PATH"
+export PKG_CONFIG_SYSROOT_DIR="$SYSROOT"
+export PKG_CONFIG_LIBDIR="$SYSROOT/usr/lib/pkgconfig:$SYSROOT/usr/share/pkgconfig"
+export CC="$TARGET-gcc" CXX="$TARGET-g++" AR="$TARGET-ar" RANLIB="$TARGET-ranlib"
+export JOBS="${JOBS:-$(nproc)}"
+fetch_source() {
+    local name=$1
+    mkdir -p "$ROOT/work/toolchain/native-$name"
+    cd "$ROOT/work/toolchain/native-$name"
+    apt-get source --download-only "$name"
+    local files=( *.dsc )
+    test "${#files[@]}" -eq 1
+    dpkg-source -x "${files[0]}" src
+    cd src
+}
+build_autotools() {
+    if [[ ! -f configure ]]; then autoreconf -fiv; fi
+    ./configure --host="$TARGET" --prefix=/usr --libdir=/usr/lib "$@"
+    make -j"$JOBS"
+    make DESTDIR="$SYSROOT" install
+}
+fetch_source libseccomp
+build_autotools --disable-static
+fetch_source kmod
+build_autotools --disable-static --without-xz --without-zlib --without-zstd --without-openssl
+fetch_source dbus
+build_autotools --disable-static --disable-tests --disable-xml-docs --disable-doxygen-docs --disable-systemd --without-x --with-dbus-user=messagebus
+LOADER="$SYSROOT/usr/lib/ld-linux-x86-64.so.2"
+for program in kmod dbus-daemon dbus-send; do
+    p="$SYSROOT/usr/bin/$program"
+    test -x "$p" || { echo "Missing installed utility: $program"; exit 1; }
+    "$LOADER" --inhibit-cache --library-path "$SYSROOT/usr/lib" "$p" --version
+done
+for library in libseccomp libkmod libdbus-1; do
+    test -e "$SYSROOT/usr/lib/$library.so"
+done
+echo CDAWG_SYSTEM_SERVICES_OK
