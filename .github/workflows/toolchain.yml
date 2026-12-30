@@ -135,7 +135,7 @@ jobs:
           grep -qx CDAWG_SYSTEM_LIBRARIES_OK output/system-libraries.log
       - name: Build native service dependencies and D-Bus
         run: |
-          sudo apt-get install -y gperf
+          sudo apt-get install -y gperf gtk-doc-tools
           set -o pipefail
           bash toolchain/build-system-services.sh 2>&1 | tee output/system-services.log
           grep -qx CDAWG_SYSTEM_SERVICES_OK output/system-services.log
