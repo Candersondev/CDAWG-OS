@@ -38,7 +38,17 @@ fi
 build_autotools --disable-gtk-doc --disable-static --without-xz --without-zlib --without-zstd --without-openssl
 fetch_source dbus
 build_autotools --disable-static --disable-tests --disable-xml-docs --disable-doxygen-docs --disable-systemd --without-x --with-dbus-user=messagebus
+fetch_source iproute2
+# Avoid optional host libraries and build only the core networking tools.
+make -j"$JOBS" CC="$CC" AR="$AR" PKG_CONFIG=pkg-config SUBDIRS="lib ip misc" HAVE_ELF=n HAVE_LIBBPF=n HAVE_MNL=n HAVE_SELINUX=n
+install -d "$SYSROOT/usr/sbin"
+install -m 755 ip/ip misc/ss "$SYSROOT/usr/sbin/"
+fetch_source procps
+build_autotools --disable-static --disable-nls --without-ncurses --disable-watch --disable-kill --disable-modern-top --without-systemd
 LOADER="$SYSROOT/usr/lib/ld-linux-x86-64.so.2"
+"$LOADER" --inhibit-cache --library-path "$SYSROOT/usr/lib" "$SYSROOT/usr/sbin/ip" -Version
+"$LOADER" --inhibit-cache --library-path "$SYSROOT/usr/lib" "$SYSROOT/usr/sbin/ss" -Version
+"$LOADER" --inhibit-cache --library-path "$SYSROOT/usr/lib" "$SYSROOT/usr/bin/ps" --version
 for program in kmod dbus-daemon; do
     p="$SYSROOT/usr/bin/$program"
     if [[ ! -x "$p" ]]; then p="$SYSROOT/usr/sbin/$program"; fi
