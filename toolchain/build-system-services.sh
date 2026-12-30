@@ -28,8 +28,14 @@ build_autotools() {
 fetch_source libseccomp
 build_autotools --disable-static
 fetch_source kmod
-if [[ ! -f configure ]]; then gtkdocize --copy; fi
-build_autotools --disable-static --without-xz --without-zlib --without-zstd --without-openssl
+if [[ ! -f configure ]]; then
+    gtkdocize --copy
+    if [[ ! -f libkmod/docs/gtk-doc.make ]]; then
+        install -m 644 /usr/share/gtk-doc/data/gtk-doc.make libkmod/docs/gtk-doc.make
+    fi
+    test -s libkmod/docs/gtk-doc.make
+fi
+build_autotools --disable-gtk-doc --disable-static --without-xz --without-zlib --without-zstd --without-openssl
 fetch_source dbus
 build_autotools --disable-static --disable-tests --disable-xml-docs --disable-doxygen-docs --disable-systemd --without-x --with-dbus-user=messagebus
 LOADER="$SYSROOT/usr/lib/ld-linux-x86-64.so.2"
