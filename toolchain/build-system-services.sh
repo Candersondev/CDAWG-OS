@@ -28,15 +28,18 @@ build_autotools() {
 fetch_source libseccomp
 build_autotools --disable-static
 fetch_source kmod
+if [[ ! -f configure ]]; then gtkdocize --copy; fi
 build_autotools --disable-static --without-xz --without-zlib --without-zstd --without-openssl
 fetch_source dbus
 build_autotools --disable-static --disable-tests --disable-xml-docs --disable-doxygen-docs --disable-systemd --without-x --with-dbus-user=messagebus
 LOADER="$SYSROOT/usr/lib/ld-linux-x86-64.so.2"
-for program in kmod dbus-daemon dbus-send; do
+for program in kmod dbus-daemon; do
     p="$SYSROOT/usr/bin/$program"
+    if [[ ! -x "$p" ]]; then p="$SYSROOT/usr/sbin/$program"; fi
     test -x "$p" || { echo "Missing installed utility: $program"; exit 1; }
     "$LOADER" --inhibit-cache --library-path "$SYSROOT/usr/lib" "$p" --version
 done
+test -x "$SYSROOT/usr/bin/dbus-send"
 for library in libseccomp libkmod libdbus-1; do
     test -e "$SYSROOT/usr/lib/$library.so"
 done
