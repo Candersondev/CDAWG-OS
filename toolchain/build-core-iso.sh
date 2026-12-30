@@ -56,6 +56,16 @@ install -m 755 scripts/udhcpc.script "$R/etc/udhcpc.script"
 printf 'NAME="CDAWG OS"\nVERSION="0.0.3 Core"\nID=cdawg\nVERSION_ID=0.0.3\nPRETTY_NAME="CDAWG OS 0.0.3 Core"\n' > "$R/etc/os-release"
 printf 'root:x:0:0:root:/root:/bin/bash\n' > "$R/etc/passwd"
 printf 'root:x:0:\n' > "$R/etc/group"
+# Include D-Bus runtime configuration without importing host configuration.
+for dir in etc/dbus-1 usr/share/dbus-1; do
+    if [[ -d "$S/$dir" ]]; then
+        mkdir -p "$R/$dir"
+        cp -a "$S/$dir/." "$R/$dir/"
+    fi
+done
+printf 'messagebus:x:81:81:D-Bus:/nonexistent:/bin/false\n' >> "$R/etc/passwd"
+printf 'messagebus:x:81:\n' >> "$R/etc/group"
+mkdir -p "$R/var/lib/dbus"
 sed -i 's/0\.0\.1/0.0.3/g; s/Genesis/Core/g' "$I/boot/grub/grub.cfg"
 (cd "$R"; find . -print0 | cpio --null -o --format=newc --owner=0:0 | gzip -9) > "$I/boot/initramfs.gz"
 grub-mkrescue -o "$ROOT/output/CDAWG-OS-0.0.3-x86_64.iso" "$I"
