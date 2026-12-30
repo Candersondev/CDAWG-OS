@@ -133,6 +133,12 @@ jobs:
           set -o pipefail
           bash toolchain/build-system-libraries.sh 2>&1 | tee output/system-libraries.log
           grep -qx CDAWG_SYSTEM_LIBRARIES_OK output/system-libraries.log
+      - name: Build native service dependencies and D-Bus
+        run: |
+          sudo apt-get install -y gperf
+          set -o pipefail
+          bash toolchain/build-system-services.sh 2>&1 | tee output/system-services.log
+          grep -qx CDAWG_SYSTEM_SERVICES_OK output/system-services.log
       - name: Archive target filesystem
         run: |
           find work/toolchain -mindepth 1 -maxdepth 1 ! -name sysroot -exec rm -rf -- {} +
