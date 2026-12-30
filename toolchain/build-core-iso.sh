@@ -20,7 +20,12 @@ done
 cp -a "$S/usr/lib/"*.so* "$R/usr/lib/"
 mkdir -p "$R/usr/sbin"
 if [[ -d "$S/usr/sbin" ]]; then
-    cp -a "$S/usr/sbin/." "$R/usr/sbin/"
+    for p in "$S/usr/sbin/"*; do
+        [[ -f "$p" && -x "$p" ]] || continue
+        name=${p##*/}
+        rm -f "$R/usr/sbin/$name" "$R/sbin/$name"
+        cp -L "$p" "$R/usr/sbin/$name"
+    done
 fi
 if [[ -d "$S/usr/libexec" ]]; then
     mkdir -p "$R/usr/libexec"
@@ -38,6 +43,7 @@ for dir in bin sbin lib; do
 done
 # BusyBox applet links may reference the old /bin path, which remains valid.
 test -x "$R/usr/bin/busybox"
+"$R/usr/bin/busybox" sh -c 'echo CDAWG_RESCUE_SHELL_OK' | grep -qx CDAWG_RESCUE_SHELL_OK
 mkdir -p "$R/var/lib/cdawg" "$R/var/log" "$R/var/cache" "$R/home" "$R/boot" "$R/opt" "$R/srv" "$R/etc"
 ln -sfn ../run "$R/var/run"
 ln -sfn ../run/lock "$R/var/lock"
