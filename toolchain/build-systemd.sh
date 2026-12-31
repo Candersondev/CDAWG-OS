@@ -31,6 +31,18 @@ apt-get source --download-only systemd
 files=( *.dsc )
 test "${#files[@]}" -eq 1
 dpkg-source -x "${files[0]}" src
+# Backfill filesystem names introduced after systemd's source release.
+# Keep the upstream unknown-filesystem validation enabled.
+table=src/src/basic/filesystems-gperf.gperf
+test -f "$table"
+if ! grep -q BCACHEFS_SUPER_MAGIC "$table"; then
+    sed -i '/^btrfs,/i bcachefs,        {BCACHEFS_SUPER_MAGIC}' "$table"
+fi
+if ! grep -q PID_FS_MAGIC "$table"; then
+    sed -i '/^pipefs,/i pidfs,           {PID_FS_MAGIC}' "$table"
+fi
+grep -q BCACHEFS_SUPER_MAGIC "$table"
+grep -q PID_FS_MAGIC "$table"
 cat > cross.ini <<EOF
 [binaries]
 c = '$TARGET-gcc'
