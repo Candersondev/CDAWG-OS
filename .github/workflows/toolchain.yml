@@ -139,6 +139,12 @@ jobs:
           set -o pipefail
           bash toolchain/build-system-services.sh 2>&1 | tee output/system-services.log
           grep -qx CDAWG_SYSTEM_SERVICES_OK output/system-services.log
+      - name: Build experimental native systemd and udev
+        run: |
+          sudo apt-get install -y meson ninja-build python3-jinja2 python3-pyelftools python3-packaging
+          set -o pipefail
+          bash toolchain/build-systemd.sh 2>&1 | tee output/systemd.log
+          grep -qx CDAWG_SYSTEMD_BUILD_OK output/systemd.log
       - name: Archive target filesystem
         run: |
           find work/toolchain -mindepth 1 -maxdepth 1 ! -name sysroot -exec rm -rf -- {} +
