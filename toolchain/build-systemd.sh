@@ -7,6 +7,24 @@ TARGET=x86_64-cdawg-linux-gnu
 export PATH="$ROOT/work/toolchain/cross/bin:$PATH"
 export PKG_CONFIG_SYSROOT_DIR="$SYSROOT"
 export PKG_CONFIG_LIBDIR="$SYSROOT/usr/lib/pkgconfig:$SYSROOT/usr/share/pkgconfig"
+# Build the target password hashing library before configuring systemd.
+mkdir -p "$ROOT/work/toolchain/native-libxcrypt"
+(
+    cd "$ROOT/work/toolchain/native-libxcrypt"
+    apt-get source --download-only libxcrypt
+    files=( *.dsc )
+    test "${#files[@]}" -eq 1
+    dpkg-source -x "${files[0]}" src
+    cd src
+    if [[ ! -f configure ]]; then autoreconf -fiv; fi
+    CC="$TARGET-gcc" AR="$TARGET-ar" RANLIB="$TARGET-ranlib" \
+        ./configure --host="$TARGET" --prefix=/usr --libdir=/usr/lib --disable-static
+    make -j"${JOBS:-$(nproc)}"
+    make DESTDIR="$SYSROOT" install
+)
+test -f "$SYSROOT/usr/include/crypt.h"
+test -e "$SYSROOT/usr/lib/libcrypt.so"
+echo CDAWG_LIBXCRYPT_OK
 mkdir -p "$ROOT/work/toolchain/native-systemd"
 cd "$ROOT/work/toolchain/native-systemd"
 apt-get source --download-only systemd
