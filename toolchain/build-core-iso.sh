@@ -66,6 +66,21 @@ done
 printf 'messagebus:x:81:81:D-Bus:/nonexistent:/bin/false\n' >> "$R/etc/passwd"
 printf 'messagebus:x:81:\n' >> "$R/etc/group"
 mkdir -p "$R/var/lib/dbus"
+# Stage systemd runtime files, not development headers or host configuration.
+for dir in usr/lib/systemd usr/lib/udev usr/lib/sysusers.d usr/lib/tmpfiles.d usr/lib/sysctl.d usr/lib/modules-load.d etc/systemd etc/udev; do
+    if [[ -d "$S/$dir" ]]; then
+        mkdir -p "$R/$dir"
+        cp -a "$S/$dir/." "$R/$dir/"
+    fi
+done
+test -x "$R/usr/lib/systemd/systemd"
+test -x "$R/usr/bin/systemctl"
+test -x "$R/usr/bin/udevadm"
+mkdir -p "$R/etc/systemd/system" "$R/var/lib/systemd" "$R/run" "$R/var/tmp"
+chmod 1777 "$R/var/tmp"
+touch "$R/etc/machine-id" "$R/etc/fstab"
+# Keep the rescue init as the default; the disk test selects systemd explicitly.
+install -m 644 config/cdawg-systemd-test.service "$R/etc/systemd/system/cdawg-systemd-test.service"
 sed -i 's/0\.0\.1/0.0.3/g; s/Genesis/Core/g' "$I/boot/grub/grub.cfg"
 (cd "$R"; find . -print0 | cpio --null -o --format=newc --owner=0:0 | gzip -9) > "$I/boot/initramfs.gz"
 grub-mkrescue -o "$ROOT/output/CDAWG-OS-0.0.3-x86_64.iso" "$I"
