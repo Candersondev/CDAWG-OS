@@ -196,6 +196,8 @@ jobs:
           bash scripts/test-persistence.sh
       - name: Verify persistent root filesystem boot
         run: bash scripts/test-root-disk.sh
+      - name: Verify experimental systemd boot in QEMU
+        run: bash scripts/test-systemd.sh
       - name: Verify DHCP networking in QEMU
         run: |
           status=0
