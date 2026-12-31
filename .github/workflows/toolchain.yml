@@ -145,6 +145,11 @@ jobs:
           set -o pipefail
           bash toolchain/build-systemd.sh 2>&1 | tee output/systemd.log
           grep -qx CDAWG_SYSTEMD_BUILD_OK output/systemd.log
+      - name: Build native PAM and Shadow
+        run: |
+          set -o pipefail
+          bash toolchain/build-auth.sh 2>&1 | tee output/auth.log
+          grep -qx CDAWG_AUTH_BUILD_OK output/auth.log
       - name: Archive target filesystem
         run: |
           find work/toolchain -mindepth 1 -maxdepth 1 ! -name sysroot -exec rm -rf -- {} +
