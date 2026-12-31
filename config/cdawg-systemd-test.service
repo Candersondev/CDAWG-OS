@@ -1,0 +1,12 @@
+[Unit]
+Description=CDAWG experimental systemd boot validation
+Requires=systemd-journald.service
+After=systemd-journald.service systemd-udevd.service
+Wants=systemd-udevd.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash -c 'set -eu; test "$(cat /proc/1/comm)" = systemd; /usr/bin/systemctl is-active systemd-journald.service; /usr/bin/systemctl is-active systemd-udevd.service; /usr/bin/udevadm --version; echo CDAWG_SYSTEMD_BOOT_OK'
+ExecStartPost=/usr/bin/systemctl --no-block poweroff
+StandardOutput=journal+console
+StandardError=journal+console
