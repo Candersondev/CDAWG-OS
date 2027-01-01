@@ -7,6 +7,7 @@ Wants=systemd-udevd.service
 [Service]
 Type=oneshot
 ExecStart=/bin/bash -c 'set -eu; test "$(cat /proc/1/comm)" = systemd; /usr/bin/systemctl is-active systemd-journald.service; /usr/bin/systemctl is-active systemd-udevd.service; /usr/bin/udevadm --version; echo CDAWG_SYSTEMD_BOOT_OK'
+ExecStart=/bin/bash -c 'set -eu; /usr/sbin/useradd -m -s /bin/bash cdawg-test; echo cdawg-test:CI-only-test-password | /usr/sbin/chpasswd; /usr/bin/id cdawg-test; test -d /home/cdawg-test; /bin/busybox grep -q "^cdawg-test:[$]" /etc/shadow; /usr/sbin/userdel -r cdawg-test; echo CDAWG_AUTH_RUNTIME_OK'
 ExecStartPost=/usr/bin/systemctl --no-block poweroff
 StandardOutput=journal+console
 StandardError=journal+console
