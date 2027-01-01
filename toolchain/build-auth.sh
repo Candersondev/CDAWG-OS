@@ -19,6 +19,16 @@ fetch_source() {
     if [[ ! -f configure ]]; then autoreconf -fiv; fi
 }
 fetch_source pam
+# Correct the downstream pam_motd patch for GCC 14's stricter typing.
+python3 - <<'PY'
+from pathlib import Path
+p = Path("modules/pam_motd/pam_motd.c")
+s = p.read_text()
+old = "rc = pam_get_item(pamh, PAM_USER, &user);"
+if old in s:
+    s = s.replace(old, "const void *user_item = NULL;\n    rc = pam_get_item(pamh, PAM_USER, &user_item);\n    user = (char *) user_item;")
+    p.write_text(s)
+PY
 ./configure --host="$TARGET" --prefix=/usr --libdir=/usr/lib --disable-nls --disable-doc --disable-regenerate-docu --disable-audit --disable-selinux
 make -j"${JOBS:-$(nproc)}"
 make DESTDIR="$SYSROOT" install
