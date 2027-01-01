@@ -15,3 +15,5 @@ timeout 240 qemu-system-x86_64 -m 2048 -smp 2 \
 cat output/systemd-boot.log
 test "$status" -eq 0
 grep -Fq CDAWG_SYSTEMD_BOOT_OK output/systemd-boot.log
+
+grep -Fxq CDAWG_AUTH_RUNTIME_OK output/systemd-boot.log || grep -Fq CDAWG_AUTH_RUNTIME_OK output/systemd-boot.log
