@@ -32,6 +32,11 @@ PY
 ./configure --host="$TARGET" --prefix=/usr --libdir=/usr/lib --disable-nls --disable-doc --disable-regenerate-docu --disable-audit --disable-selinux
 make -j"${JOBS:-$(nproc)}"
 make DESTDIR="$SYSROOT" install
+# Installed libtool archives contain absolute target paths that can resolve
+# against the build host. Link against the actual sysroot libraries instead.
+find "$SYSROOT/usr/lib" -type f -name '*.la' -print -delete
+test -e "$SYSROOT/usr/lib/libpam.so"
+test -e "$SYSROOT/usr/lib/libcrypt.so"
 fetch_source shadow
 ./configure --host="$TARGET" --prefix=/usr --libdir=/usr/lib --disable-nls --with-libpam --without-audit --without-selinux --without-acl --without-attr --without-libbsd --without-sssd
 make -j"${JOBS:-$(nproc)}"
