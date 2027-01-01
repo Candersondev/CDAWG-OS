@@ -66,6 +66,22 @@ done
 printf 'messagebus:x:81:81:D-Bus:/nonexistent:/bin/false\n' >> "$R/etc/passwd"
 printf 'messagebus:x:81:\n' >> "$R/etc/group"
 mkdir -p "$R/var/lib/dbus"
+# Stage PAM modules and use an explicit, fail-closed local authentication policy.
+mkdir -p "$R/usr/lib/security" "$R/etc/pam.d" "$R/etc/default"
+cp -a "$S/usr/lib/security/." "$R/usr/lib/security/"
+test -f "$R/usr/lib/security/pam_unix.so"
+printf 'root:!:19000:0:99999:7:::\nmessagebus:!:19000:0:99999:7:::\n' > "$R/etc/shadow"
+chmod 600 "$R/etc/shadow"
+printf 'root:!::\nmessagebus:!::\n' > "$R/etc/gshadow"
+chmod 600 "$R/etc/gshadow"
+printf 'passwd: files\ngroup: files\nshadow: files\nhosts: files dns\n' > "$R/etc/nsswitch.conf"
+printf 'ENCRYPT_METHOD SHA512\nUID_MIN 1000\nGID_MIN 1000\n' > "$R/etc/login.defs"
+for service in login su passwd chpasswd; do
+    printf 'auth required pam_unix.so\naccount required pam_unix.so\npassword required pam_unix.so sha512 shadow\nsession required pam_unix.so\n' > "$R/etc/pam.d/$service"
+done
+printf 'auth required pam_deny.so\naccount required pam_deny.so\npassword required pam_deny.so\nsession required pam_deny.so\n' > "$R/etc/pam.d/other"
+test -x "$R/usr/sbin/useradd"
+test -x "$R/usr/bin/passwd"
 # Stage systemd runtime files, not development headers or host configuration.
 for dir in usr/lib/systemd usr/lib/udev usr/lib/sysusers.d usr/lib/tmpfiles.d usr/lib/sysctl.d usr/lib/modules-load.d etc/systemd etc/udev; do
     if [[ -d "$S/$dir" ]]; then
