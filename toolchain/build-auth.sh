@@ -44,4 +44,6 @@ make DESTDIR="$SYSROOT" install
 test -e "$SYSROOT/usr/lib/libpam.so"
 test -x "$SYSROOT/usr/sbin/useradd"
 test -x "$SYSROOT/usr/bin/passwd"
+mkdir -p "$SYSROOT/usr/libexec/cdawg"
+"$CC" -Wall -Wextra -O2 "$ROOT/scripts/pam-smoke.c" -lpam -o "$SYSROOT/usr/libexec/cdawg/pam-smoke"
 echo CDAWG_AUTH_BUILD_OK
