@@ -201,6 +201,10 @@ jobs:
           bash scripts/test-persistence.sh
       - name: Verify persistent root filesystem boot
         run: bash scripts/test-root-disk.sh
+      - name: Verify standalone installed BIOS disk boot
+        run: |
+          sudo apt-get install -y fdisk grub-pc-bin
+          bash scripts/test-installed-disk.sh
       - name: Verify experimental systemd boot in QEMU
         run: bash scripts/test-systemd.sh
       - name: Verify DHCP networking in QEMU
