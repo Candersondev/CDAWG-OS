@@ -3,7 +3,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p output
 tmp=$(mktemp -d "$PWD/output/installed-test.XXXXXX")
-trap 'rm -rf -- "$tmp"' EXIT
+loop=""
+cleanup() {
+    if [[ -n "$loop" ]]; then
+        sudo losetup -d "$loop" || return
+    fi
+    rm -rf -- "$tmp"
+}
+trap cleanup EXIT
 disk="$tmp/disk.raw"
 root="$tmp/root"
 mkdir -p "$root"
@@ -29,8 +36,13 @@ dd if="$tmp/root.ext4" of="$disk" bs=1M seek=1 conv=notrunc,sparse status=none
 mkdir -p "$tmp/grub"
 cp /usr/lib/grub/i386-pc/boot.img "$tmp/grub/"
 grub-mkimage -O i386-pc -o "$tmp/grub/core.img" -p '(hd0,msdos1)/boot/grub' biosdisk part_msdos ext2 normal linux serial terminal
-printf '(hd0) %s\n' "$disk" > "$tmp/device.map"
-grub-bios-setup -d "$tmp/grub" -m "$tmp/device.map" "$disk"
+loop=$(sudo losetup --find --show --partscan "$disk")
+[[ "$loop" =~ ^/dev/loop[0-9]+$ ]]
+test "$(sudo losetup -n -O BACK-FILE "$loop")" = "$disk"
+printf '(hd0) %s\n' "$loop" > "$tmp/device.map"
+sudo grub-bios-setup -d "$tmp/grub" -m "$tmp/device.map" "$loop"
+sudo losetup -d "$loop"
+loop=""
 status=0
 timeout 240 qemu-system-x86_64 -m 2048 -smp 2 \
     -drive "file=$disk,format=raw,if=virtio" -boot c \
