@@ -205,6 +205,19 @@ jobs:
         run: |
           sudo apt-get install -y fdisk grub-pc-bin
           bash scripts/test-installed-disk.sh
+      - name: Verify standalone UEFI disk boot
+        run: |
+          sudo apt-get install -y ovmf dosfstools qemu-utils
+          bash scripts/build-uefi-disk.sh --test
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd output/uefi-vars.fd
+          status=0
+          timeout 240 qemu-system-x86_64 -m 2048 -smp 2 -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=output/uefi-vars.fd -drive file=output/uefi-test.raw,format=raw,if=virtio -display none -monitor none -serial file:output/uefi-disk.log -nic none -no-reboot || status=$?
+          cat output/uefi-disk.log
+          test "$status" -eq 0
+          grep -Fq CDAWG_ROOT_WRITE_OK output/uefi-disk.log
+          rm -f output/uefi-test.raw output/uefi-vars.fd
+          bash scripts/build-uefi-disk.sh
+          sha256sum -c output/uefi-disk.sha256
       - name: Verify experimental systemd boot in QEMU
         run: bash scripts/test-systemd.sh
       - name: Verify DHCP networking in QEMU
@@ -220,6 +233,8 @@ jobs:
           path: |
             output/CDAWG-OS-0.0.3-x86_64.iso
             output/core.sha256
+            output/CDAWG-OS-0.0.3-UEFI.qcow2
+            output/uefi-disk.sha256
           if-no-files-found: error
       - name: Upload diagnostic logs
         if: always()
@@ -268,4 +283,6 @@ jobs:
           path: |
             output/CDAWG-OS-0.0.3-x86_64.iso
             output/core.sha256
+            output/CDAWG-OS-0.0.3-UEFI.qcow2
+            output/uefi-disk.sha256
           if-no-files-found: error
